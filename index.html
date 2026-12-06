@@ -1,0 +1,1213 @@
+<!DOCTYPE html>
+<html lang="tl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VR Cyber-Deck &amp; Code/Asset Extractor Hub</title>
+  <!-- Load Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Inter + JetBrains Mono + Orbitron for VR Cyber-Deck aesthetics -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Orbitron:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+            display: ['Orbitron', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            vrbg: '#060813',
+            vrpanel: '#0c1224',
+            vrcard: '#111933',
+            vrcyan: '#00f0ff',
+            vrmagenta: '#ff2a85',
+            vrpurple: '#9d4edd',
+            vrlime: '#10b981',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Custom VR Cyber-Deck styling, grid horizon, scanlines, and smooth transitions */
+    :root {
+      color-scheme: dark;
+    }
+
+    body {
+      background-color: #060813;
+      color: #e6f1ff;
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(circle at 15% 10%, rgba(0, 240, 255, 0.14), transparent 36%),
+        radial-gradient(circle at 85% 15%, rgba(255, 42, 133, 0.14), transparent 38%),
+        radial-gradient(circle at 50% 85%, rgba(157, 78, 221, 0.14), transparent 45%);
+    }
+
+    .vr-grid-bg {
+      background-size: 44px 44px;
+      background-image:
+        linear-gradient(to right, rgba(0, 240, 255, 0.055) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(157, 78, 221, 0.055) 1px, transparent 1px);
+    }
+
+    .vr-glass {
+      background: rgba(12, 18, 36, 0.82);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(0, 240, 255, 0.22);
+      box-shadow: 0 0 28px rgba(0, 240, 255, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .vr-glass:hover {
+      border-color: rgba(0, 240, 255, 0.45);
+      box-shadow: 0 0 32px rgba(0, 240, 255, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    }
+
+    .vr-btn-cyan {
+      background: linear-gradient(135deg, rgba(0, 240, 255, 0.22), rgba(157, 78, 221, 0.24));
+      border: 1px solid rgba(0, 240, 255, 0.55);
+      box-shadow: 0 0 16px rgba(0, 240, 255, 0.18);
+      transition: all 0.18s ease;
+    }
+
+    .vr-btn-cyan:hover {
+      transform: translateY(-1px);
+      background: linear-gradient(135deg, rgba(0, 240, 255, 0.34), rgba(157, 78, 221, 0.36));
+      box-shadow: 0 0 24px rgba(0, 240, 255, 0.35);
+    }
+
+    .vr-btn-cyan:active {
+      transform: translateY(1px) scale(0.99);
+    }
+
+    .vr-btn-magenta {
+      background: linear-gradient(135deg, rgba(255, 42, 133, 0.24), rgba(157, 78, 221, 0.25));
+      border: 1px solid rgba(255, 42, 133, 0.55);
+      box-shadow: 0 0 16px rgba(255, 42, 133, 0.18);
+      transition: all 0.18s ease;
+    }
+
+    .vr-btn-magenta:hover {
+      transform: translateY(-1px);
+      background: linear-gradient(135deg, rgba(255, 42, 133, 0.36), rgba(157, 78, 221, 0.38));
+      box-shadow: 0 0 24px rgba(255, 42, 133, 0.35);
+    }
+
+    .vr-btn-magenta:active {
+      transform: translateY(1px) scale(0.99);
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 0.65; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.12); }
+    }
+
+    .vr-pulse-dot {
+      animation: pulseGlow 2.2s infinite ease-in-out;
+    }
+
+    /* Custom thin scrollbars */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #070b17;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(0, 240, 255, 0.28);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(0, 240, 255, 0.5);
+    }
+  </style>
+</head>
+<body class="vr-grid-bg min-h-screen antialiased selection:bg-cyan-400/30 selection:text-cyan-200">
+  <!-- Top VR Cyber-Deck Header & Audio/AI Voice Bar -->
+  <header class="sticky top-0 z-30 border-b border-cyan-400/20 bg-[#060813]/90 backdrop-blur-md">
+    <div class="mx-auto max-w-7xl px-4 py-3 sm:px-6 lg:px-8">
+      <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <!-- Brand / Status -->
+        <div class="flex items-center gap-3">
+          <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-cyan-400/40 bg-cyan-500/10 shadow-[0_0_20px_rgba(0,240,255,0.2)]">
+            <!-- Inline SVG Cyber-Deck Icon -->
+            <svg class="h-6 w-6 text-cyan-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M12 2L3 7v10l9 5 9-5V7l-9-5z" stroke-linecap="round" stroke-linejoin="round" />
+              <circle cx="12" cy="12" r="3" />
+              <path d="M12 9V2M12 22v-7M3 7l6.4 3.7M14.6 13.3L21 17" stroke-linecap="round" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="vr-pulse-dot inline-block h-2.5 w-2.5 rounded-full bg-cyan-400 shadow-[0_0_10px_#00f0ff]"></span>
+              <h1 class="font-display text-base font-bold tracking-wider text-white sm:text-xl">
+                VR CYBER-DECK // CODE &amp; ASSET EXTRACTOR HUB
+              </h1>
+            </div>
+            <p class="text-xs text-cyan-200/75 sm:text-sm">
+              SPA Bundle Inspector, <span class="font-mono text-cyan-300">view-source:</span> Generator, Asset URL Builder, AI Voices &amp; VR Synth Audio
+            </p>
+          </div>
+        </div>
+
+        <!-- Audio, SFX & AI Voice Controls -->
+        <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+          <button
+            id="btn-music-toggle"
+            type="button"
+            onclick="toggleAmbientMusic()"
+            class="vr-btn-cyan flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-cyan-100 sm:text-sm"
+            aria-pressed="false"
+          >
+            <span>🎵</span>
+            <span id="music-label">VR Music: OFF</span>
+          </button>
+
+          <button
+            id="btn-sfx-toggle"
+            type="button"
+            onclick="toggleSfx()"
+            class="flex items-center gap-2 rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/25 sm:text-sm"
+            aria-pressed="true"
+          >
+            <span>🔊</span>
+            <span id="sfx-label">SFX: ON</span>
+          </button>
+
+          <button
+            id="btn-voice-toggle"
+            type="button"
+            onclick="toggleVoiceEnabled()"
+            class="vr-btn-magenta flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-pink-100 sm:text-sm"
+            aria-pressed="true"
+          >
+            <span>🤖</span>
+            <span id="voice-label">AI Voice: ON</span>
+          </button>
+
+          <button
+            type="button"
+            onclick="testAiVoice()"
+            class="rounded-xl border border-purple-400/40 bg-purple-500/15 px-3 py-2 text-xs font-semibold text-purple-200 transition hover:bg-purple-500/25 sm:text-sm"
+            title="Subukan ang AI Voice"
+          >
+            Test Voice
+          </button>
+        </div>
+      </div>
+
+      <!-- Voice Selector & Volume Strip -->
+      <div class="mt-3 flex flex-col gap-2 border-t border-white/10 pt-2.5 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3">
+          <label for="voice-select" class="text-xs font-semibold uppercase tracking-wider text-cyan-300/90">
+            Asian / English AI Voice:
+          </label>
+          <select
+            id="voice-select"
+            onchange="handleVoiceChange()"
+            class="w-full rounded-xl border border-cyan-400/30 bg-[#0b1122] px-3 py-1.5 text-xs text-cyan-100 outline-none focus:border-cyan-400 sm:w-80"
+          >
+            <option value="">Auto-detecting Asian / English voices...</option>
+          </select>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <label for="music-volume" class="text-xs text-slate-300">Synth Vol:</label>
+          <input
+            id="music-volume"
+            type="range"
+            min="0"
+            max="100"
+            value="35"
+            oninput="updateMusicVolume(this.value)"
+            class="h-1.5 w-24 cursor-pointer accent-cyan-400 sm:w-28"
+          />
+          <span id="music-vol-readout" class="font-mono text-xs text-cyan-300">35%</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Live Notification Toast / Status Banner (replaces alert()) -->
+  <div id="status-banner" class="mx-auto mt-4 max-w-7xl px-4 sm:px-6 lg:px-8">
+    <div id="status-box" class="flex items-center justify-between gap-3 rounded-2xl border border-cyan-400/30 bg-cyan-950/35 px-4 py-2.5 text-xs text-cyan-100 sm:text-sm">
+      <div class="flex items-center gap-2.5">
+        <span class="font-mono text-cyan-300">[SYS]</span>
+        <span id="status-text">Handa na ang VR Cyber-Deck. Pindutin ang kahit anong tool, URL builder, o search query para mag-scan at makinig sa AI voice.</span>
+      </div>
+      <button type="button" onclick="playSfx('click'); speakText('System ready. Cyber-deck online.');" class="shrink-0 rounded-lg border border-cyan-400/30 bg-cyan-400/10 px-2.5 py-1 text-xs font-medium text-cyan-200 hover:bg-cyan-400/20">
+        Speak Status
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main class="mx-auto max-w-7xl space-y-8 px-4 py-6 sm:px-6 lg:px-8">
+
+    <!-- SECTION 1: Interactive URL & Asset Bundle Builder -->
+    <section aria-labelledby="sec-builder" class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <!-- Card 1A: Live view-source: Prefix Generator -->
+      <div class="vr-glass rounded-2xl p-5 sm:p-6">
+        <div class="mb-4 flex items-start justify-between gap-3">
+          <div>
+            <span class="inline-block rounded-full border border-cyan-400/30 bg-cyan-400/10 px-2.5 py-0.5 font-mono text-[11px] text-cyan-300">
+              MODULE 01 // HTML SOURCE PREFIX
+            </span>
+            <h2 id="sec-builder" class="mt-1.5 font-display text-lg font-bold text-white sm:text-xl">
+              Live <span class="text-cyan-300">view-source:</span> URL Generator
+            </h2>
+          </div>
+          <button
+            type="button"
+            onclick="playSfx('scan'); speakText('View source generator. Gamitin ito para sa HTML shell at asset paths.');"
+            class="rounded-xl border border-cyan-400/30 bg-white/5 px-3 py-1.5 text-xs text-cyan-200 hover:bg-white/10"
+          >
+            AI Guide
+          </button>
+        </div>
+
+        <p class="mb-4 text-xs leading-relaxed text-slate-300 sm:text-sm">
+          Ilagay ang URL ng website (hal. <code class="rounded bg-white/10 px-1.5 py-0.5 font-mono text-cyan-300">https://survey-vault-timeline.lovable.app/</code>) para mabuo ang <code class="font-mono text-pink-300">view-source:</code> link. Tandaan: ang mga HTML-only online viewers ay nag-e-error kapag <code class="font-mono text-amber-300">.js</code> o <code class="font-mono text-amber-300">.css</code> ang ibinabalik ng server (<code class="font-mono">text/plain</code> o <code class="font-mono">application/javascript</code>).
+        </p>
+
+        <div class="space-y-3">
+          <div>
+            <label for="target-site-url" class="mb-1 block text-xs font-medium text-cyan-200">Target Website URL</label>
+            <div class="flex flex-col gap-2 sm:flex-row">
+              <input
+                id="target-site-url"
+                type="text"
+                value="https://hub-of-everglow.lovable.app/"
+                oninput="updateGenerators()"
+                placeholder="https://example.lovable.app/"
+                class="w-full flex-1 rounded-xl border border-cyan-400/30 bg-[#070c1a] px-3.5 py-2.5 font-mono text-xs text-white outline-none focus:border-cyan-400 sm:text-sm"
+              />
+              <button
+                type="button"
+                onclick="presetDemoUrl('https://survey-vault-timeline.lovable.app/')"
+                class="rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-medium text-slate-200 hover:bg-white/10"
+              >
+                Sample #1
+              </button>
+              <button
+                type="button"
+                onclick="presetDemoUrl('https://hub-of-everglow.lovable.app/')"
+                class="rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-medium text-slate-200 hover:bg-white/10"
+              >
+                Sample #2
+              </button>
+            </div>
+          </div>
+
+          <div class="rounded-xl border border-cyan-400/20 bg-[#060a16] p-3.5">
+            <div class="mb-1 flex items-center justify-between text-[11px] text-cyan-300/80">
+              <span>GENERATED VIEW-SOURCE STRING</span>
+              <span class="font-mono">READY</span>
+            </div>
+            <div id="view-source-output" class="break-all font-mono text-xs text-emerald-300 sm:text-sm">
+              view-source:https://hub-of-everglow.lovable.app/
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-2.5 pt-1">
+            <button
+              type="button"
+              onclick="copyViewSource()"
+              class="vr-btn-cyan flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold text-white sm:text-sm"
+            >
+              <span>📋</span>
+              <span>Copy view-source:</span>
+            </button>
+            <button
+              type="button"
+              onclick="openViewSourceViewer()"
+              class="rounded-xl border border-purple-400/40 bg-purple-500/15 px-4 py-2.5 text-xs font-semibold text-purple-100 transition hover:bg-purple-500/25 sm:text-sm"
+            >
+              <span>🔍</span>
+              <span>Open in ViewSource.net</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 1B: Full Asset Bundle URL Builder (.js / .css / lazy chunks) -->
+      <div class="vr-glass rounded-2xl p-5 sm:p-6">
+        <div class="mb-4 flex items-start justify-between gap-3">
+          <div>
+            <span class="inline-block rounded-full border border-pink-400/30 bg-pink-400/10 px-2.5 py-0.5 font-mono text-[11px] text-pink-300">
+              MODULE 02 // BUNDLED JS &amp; CSS RESOLVER
+            </span>
+            <h2 class="mt-1.5 font-display text-lg font-bold text-white sm:text-xl">
+              Full <span class="text-pink-400">Asset Bundle</span> URL Builder
+            </h2>
+          </div>
+          <button
+            type="button"
+            onclick="playSfx('scan'); speakText('Asset bundle URL builder. Pagsamahin ang domain at asset path gaya ng index JS o styles CSS.');"
+            class="rounded-xl border border-pink-400/30 bg-white/5 px-3 py-1.5 text-xs text-pink-200 hover:bg-white/10"
+          >
+            AI Guide
+          </button>
+        </div>
+
+        <p class="mb-4 text-xs leading-relaxed text-slate-300 sm:text-sm">
+          Kapag nakakita ka ng relative asset path tulad ng <code class="font-mono text-cyan-300">assets/index-fuYDLdOh.js</code> o <code class="font-mono text-cyan-300">assets/styles-8fUm4dV4.css</code>, huwag itong ilagay nang mag-isa—pagsamahin sa base domain para mabuo ang buong URL.
+        </p>
+
+        <div class="space-y-3">
+          <div>
+            <label for="asset-rel-path" class="mb-1 block text-xs font-medium text-pink-200">Relative Asset Path</label>
+            <input
+              id="asset-rel-path"
+              type="text"
+              value="assets/index-fuYDLdOh.js"
+              oninput="updateGenerators()"
+              placeholder="assets/index-fuYDLdOh.js"
+              class="w-full rounded-xl border border-pink-400/30 bg-[#070c1a] px-3.5 py-2.5 font-mono text-xs text-white outline-none focus:border-pink-400 sm:text-sm"
+            />
+            <!-- Quick asset path chips -->
+            <div class="mt-2 flex flex-wrap gap-1.5">
+              <button type="button" onclick="setAssetPath('assets/index-fuYDLdOh.js')" class="rounded-lg border border-cyan-400/25 bg-cyan-500/10 px-2.5 py-1 font-mono text-[11px] text-cyan-200 hover:bg-cyan-500/20">
+                assets/index-fuYDLdOh.js
+              </button>
+              <button type="button" onclick="setAssetPath('assets/styles-8fUm4dV4.css')" class="rounded-lg border border-pink-400/25 bg-pink-500/10 px-2.5 py-1 font-mono text-[11px] text-pink-200 hover:bg-pink-500/20">
+                assets/styles-8fUm4dV4.css
+              </button>
+              <button type="button" onclick="setAssetPath('assets/audio-zVnUfYnQ.js')" class="rounded-lg border border-purple-400/25 bg-purple-500/10 px-2.5 py-1 font-mono text-[11px] text-purple-200 hover:bg-purple-500/20">
+                assets/audio-zVnUfYnQ.js
+              </button>
+              <button type="button" onclick="setAssetPath('assets/routes-MboCnanE.js')" class="rounded-lg border border-emerald-400/25 bg-emerald-500/10 px-2.5 py-1 font-mono text-[11px] text-emerald-200 hover:bg-emerald-500/20">
+                assets/routes-MboCnanE.js
+              </button>
+            </div>
+          </div>
+
+          <div class="rounded-xl border border-pink-400/20 bg-[#060a16] p-3.5">
+            <div class="mb-1 flex items-center justify-between text-[11px] text-pink-300/80">
+              <span>RESOLVED FULL ASSET URL</span>
+              <span class="font-mono">DIRECT READY</span>
+            </div>
+            <div id="full-asset-output" class="break-all font-mono text-xs text-cyan-300 sm:text-sm">
+              https://hub-of-everglow.lovable.app/assets/index-fuYDLdOh.js
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-2.5 pt-1">
+            <button
+              type="button"
+              onclick="copyFullAssetUrl()"
+              class="vr-btn-magenta flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold text-white sm:text-sm"
+            >
+              <span>📋</span>
+              <span>Copy Full Asset URL</span>
+            </button>
+            <a
+              id="direct-asset-link"
+              href="https://hub-of-everglow.lovable.app/assets/index-fuYDLdOh.js"
+              target="_blank"
+              rel="noopener noreferrer"
+              onclick="playSfx('click'); speakText('Opening direct asset URL in new tab.');"
+              class="flex items-center gap-2 rounded-xl border border-cyan-400/40 bg-cyan-500/15 px-4 py-2.5 text-xs font-semibold text-cyan-100 transition hover:bg-cyan-500/25 sm:text-sm"
+            >
+              <span>🚀</span>
+              <span>Open Asset Direct</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: All Direct Links (Source Viewers, Asset Extractors & GitHub Extensions) -->
+    <section aria-labelledby="sec-links" class="vr-glass rounded-2xl p-5 sm:p-6">
+      <div class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <span class="inline-block rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-0.5 font-mono text-[11px] text-emerald-300">
+            MODULE 03 // DIRECT EXTRACTOR &amp; VIEWER LINKS
+          </span>
+          <h2 id="sec-links" class="mt-1.5 font-display text-lg font-bold text-white sm:text-xl">
+            Lahat ng Source Viewers &amp; Asset Extractors
+          </h2>
+        </div>
+
+        <!-- Filter tabs for links -->
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="filterLinks('all')" data-link-filter="all" class="link-filter-btn rounded-xl border border-cyan-400 bg-cyan-400/20 px-3 py-1.5 text-xs font-semibold text-cyan-100">
+            All (8)
+          </button>
+          <button type="button" onclick="filterLinks('viewer')" data-link-filter="viewer" class="link-filter-btn rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-white/10">
+            Source Viewers (3)
+          </button>
+          <button type="button" onclick="filterLinks('extractor')" data-link-filter="extractor" class="link-filter-btn rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-white/10">
+            Asset Extractors &amp; ZIP (2)
+          </button>
+          <button type="button" onclick="filterLinks('extension')" data-link-filter="extension" class="link-filter-btn rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-white/10">
+            GitHub Extensions (3)
+          </button>
+        </div>
+      </div>
+
+      <div id="links-grid" class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <!-- Populated dynamically via JS from canonical tools list -->
+      </div>
+    </section>
+
+    <!-- SECTION 3: All Search Queries Hub -->
+    <section aria-labelledby="sec-searches" class="vr-glass rounded-2xl p-5 sm:p-6">
+      <div class="mb-5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <span class="inline-block rounded-full border border-purple-400/30 bg-purple-400/10 px-2.5 py-0.5 font-mono text-[11px] text-purple-300">
+            MODULE 04 // SEARCH QUERIES DATABASE
+          </span>
+          <h2 id="sec-searches" class="mt-1.5 font-display text-lg font-bold text-white sm:text-xl">
+            Lahat ng Search Queries Para sa Troubleshooting &amp; Bundles
+          </h2>
+        </div>
+        <button
+          type="button"
+          onclick="playSfx('scan'); speakText('Narito ang lahat ng search queries para sa text plain errors, direct asset viewing, at DevTools network bundles.');"
+          class="self-start rounded-xl border border-purple-400/35 bg-purple-500/15 px-3.5 py-2 text-xs font-semibold text-purple-100 hover:bg-purple-500/25"
+        >
+          🔊 Listen Overview
+        </button>
+      </div>
+
+      <div id="searches-grid" class="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <!-- Populated dynamically via JS -->
+      </div>
+    </section>
+
+    <!-- SECTION 4: Important Tagalog / English Notes on Bundled Assets & DevTools -->
+    <section aria-labelledby="sec-notes" class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div class="vr-glass rounded-2xl p-5 sm:p-6">
+        <span class="inline-block rounded-full border border-amber-400/30 bg-amber-400/10 px-2.5 py-0.5 font-mono text-[11px] text-amber-300">
+          REALITY CHECK // BUNDLED ASSETS
+        </span>
+        <h2 id="sec-notes" class="mt-2 font-display text-lg font-bold text-white">
+          Bakit Kulang / Hindi Standalone HTML ang Bundled JS &amp; CSS?
+        </h2>
+        <ul class="mt-3 space-y-2.5 text-xs leading-relaxed text-slate-300 sm:text-sm">
+          <li class="flex gap-2.5">
+            <span class="font-mono font-bold text-cyan-300">01.</span>
+            <span><strong>Walang buong HTML sa simula:</strong> Sa mga SPA / Vite / React / Lovable apps, maliit na shell lang ang HTML at ang UI, routes, at logic ay pinagsama-sama sa mga <strong>bundled JS/CSS files</strong> (<code class="font-mono text-cyan-200">index-*.js</code>, <code class="font-mono text-cyan-200">styles-*.css</code>, <code class="font-mono text-cyan-200">routes-*.js</code>, <code class="font-mono text-cyan-200">audio-*.js</code>).</span>
+          </li>
+          <li class="flex gap-2.5">
+            <span class="font-mono font-bold text-pink-400">02.</span>
+            <span><strong>Hindi gagana nang buo sa pag-download lang:</strong> Kahit i-save mo nang isa-isa ang mga <code class="font-mono text-pink-200">.js</code> at <code class="font-mono text-pink-200">.css</code> files, <strong>hindi iyan gagana bilang kumpletong app</strong> sa simpleng double-click dahil naka-bundle/naka-compile na iyan at umaasa sa router, environment, o live server/app state.</span>
+          </li>
+          <li class="flex gap-2.5">
+            <span class="font-mono font-bold text-purple-300">03.</span>
+            <span><strong>Lazy-loaded / code-split chunks:</strong> Ang ibang JS/CSS bundles ay lumalabas lang kapag nag-navigate ka sa ibang route (hal. <code class="font-mono text-purple-200">/hub</code>, <code class="font-mono text-purple-200">/tube</code>, <code class="font-mono text-purple-200">/accounts</code>) o nag-click ng feature.</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="vr-glass rounded-2xl p-5 sm:p-6">
+        <span class="inline-block rounded-full border border-cyan-400/30 bg-cyan-400/10 px-2.5 py-0.5 font-mono text-[11px] text-cyan-300">
+          WORKFLOW // DEVTOOLS INSPECTION
+        </span>
+        <h2 class="mt-2 font-display text-lg font-bold text-white">
+          Paano Mag-Inspect sa DevTools (<code class="font-mono text-cyan-300">Sources</code>, <code class="font-mono text-pink-300">Network</code> &amp; <code class="font-mono text-emerald-300">Pretty Print</code>)
+        </h2>
+        <ol class="mt-3 space-y-2.5 text-xs leading-relaxed text-slate-300 sm:text-sm">
+          <li class="flex gap-2.5">
+            <span class="font-mono font-bold text-emerald-400">Step 1:</span>
+            <span>Buksan ang live site at pindutin ang <code class="rounded bg-white/10 px-1.5 py-0.5 font-mono text-cyan-200">F12</code> o <code class="rounded bg-white/10 px-1.5 py-0.5 font-mono text-cyan-200">Ctrl + Shift + I</code>.</span>
+          </li>
+          <li class="flex gap-2.5">
+            <span class="font-mono font-bold text-emerald-400">Step 2:</span>
+            <span>Pumunta sa <strong>Network</strong> tab (i-filter sa <strong>JS</strong> o <strong>CSS</strong>), i-refresh o mag-click ng ibang routes/buttons para lumabas ang mga bagong bundles, at tingnan ang <strong>Response</strong> tab o i-copy ang link.</span>
+          </li>
+          <li class="flex gap-2.5">
+            <span class="font-mono font-bold text-emerald-400">Step 3:</span>
+            <span>Sa <strong>Sources</strong> tab (<code class="rounded bg-white/10 px-1.5 py-0.5 font-mono text-cyan-200">Ctrl + P</code> para hanapin ang file), i-click ang <strong>Pretty Print <code class="font-mono text-cyan-300">{}</code></strong> sa ibaba kapag naka-minify sa isang mahabang linya para magkaroon ng line breaks at madaling mabasa o ma-search (<code class="font-mono text-cyan-200">Ctrl + F</code>).</span>
+          </li>
+        </ol>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="mt-10 border-t border-white/10 bg-[#050711]/90 py-6 text-center text-xs text-slate-400">
+    <div class="mx-auto max-w-7xl px-4">
+      VR Cyber-Deck &amp; Code/Asset Extractor Hub • Web Audio API Synth &amp; SFX • Web Speech API AI Voice • Single-File Interactive Tool
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. DATA DEFINITIONS (Direct Links & Search Queries)
+    // =========================================================================
+    const EXTRACTOR_LINKS = [
+      {
+        id: 'viewsource-net',
+        category: 'viewer',
+        badge: 'HTML / ASSETS VIEWER',
+        name: 'ViewSource.net',
+        url: 'https://viewsource.net/',
+        desc: 'Tinitingnan ang HTML source, headers, meta, links, at naka-listang scripts/stylesheets ng isang URL. May Assets tab para makita ang /assets/... paths.',
+        voiceLine: 'ViewSource.net. Maganda para makita ang HTML source at listahan ng scripts at stylesheets.'
+      },
+      {
+        id: 'viewpagesource-online',
+        category: 'viewer',
+        badge: 'MULTI-VIEW SOURCE',
+        name: 'ViewPageSource.online',
+        url: 'https://viewpagesource.online/',
+        desc: 'Online source viewer na nagbibigay ng hiwalay na views para sa HTML, CSS, at JS mula sa ilalagay na URL.',
+        voiceLine: 'ViewPageSource.online. Online viewer para sa HTML, CSS, at JavaScript.'
+      },
+      {
+        id: 'apivoid-html-viewer',
+        category: 'viewer',
+        badge: 'RAW HTML FETCHER',
+        name: 'APIVoid HTML Source Viewer',
+        url: 'https://www.apivoid.com/tools/view-html-page-source/',
+        desc: 'Tool para kunin at basahin ang raw HTML response ng isang target URL.',
+        voiceLine: 'APIVoid HTML Source Viewer. Para tingnan ang raw HTML ng page.'
+      },
+      {
+        id: 'nexlove-asset-extractor',
+        category: 'extractor',
+        badge: 'ASSET EXTRACTOR',
+        name: 'NexLove Website Asset Extractor',
+        url: 'https://nexlove.org/tools/website-asset-extractor',
+        desc: 'Nag-scan ng URL o pasted HTML para hanapin ang CSS, JS, images, fonts, at media assets na may export options.',
+        voiceLine: 'NexLove Website Asset Extractor. Naghahanap ng CSS, JS, images, fonts, at media assets.'
+      },
+      {
+        id: 'saveweb2zip',
+        category: 'extractor',
+        badge: 'ZIP ARCHIVER',
+        name: 'SaveWeb2ZIP',
+        url: 'https://saveweb2zip.com/en',
+        desc: 'Kumukuha ng webpage at mga naka-link nitong HTML, CSS, JS, images, at fonts at iniipon sa isang ZIP file.',
+        voiceLine: 'SaveWeb2ZIP. Nag-iipon ng page at mga naka-link nitong assets sa isang ZIP file.'
+      },
+      {
+        id: 'gh-nitish-extractor',
+        category: 'extension',
+        badge: 'GITHUB EXTENSION',
+        name: 'Website Asset Extractor (NITISH084)',
+        url: 'https://github.com/NITISH084/Website_Asset_Extractor',
+        desc: 'Browser extension repository para sa pag-inspect at pag-extract ng assets at styles habang naka-load ang page.',
+        voiceLine: 'GitHub Website Asset Extractor extension ni Nitish.'
+      },
+      {
+        id: 'gh-corycaywood-downloader',
+        category: 'extension',
+        badge: 'GITHUB EXTENSION',
+        name: 'Chrome Asset Downloader (corycaywood)',
+        url: 'https://github.com/corycaywood/chrome-asset-downloader',
+        desc: 'DevTools / Chrome extension para ma-detect at ma-download ang CSS, JS, images, at fonts nang mas madali.',
+        voiceLine: 'GitHub Chrome Asset Downloader extension.'
+      },
+      {
+        id: 'gh-peterbenoit-pagedownload',
+        category: 'extension',
+        badge: 'GITHUB EXTENSION',
+        name: 'PageDownloadExtension (peterbenoit)',
+        url: 'https://github.com/peterbenoit/PageDownloadExtension',
+        desc: 'Chrome extension para mag-save ng page resources (HTML, CSS, JS, media) bilang ZIP archive.',
+        voiceLine: 'GitHub PageDownloadExtension para sa pag-save ng page resources bilang ZIP.'
+      }
+    ];
+
+    const SEARCH_QUERIES = [
+      {
+        tag: 'ERROR FIX // NOT HTML',
+        query: 'content type text plain is not html fetch error',
+        explanation: 'Para maintindihan kung bakit nag-e-error ang mga HTML-only source viewer kapag plain text (.css / .js) ang ibinabalik ng server.'
+      },
+      {
+        tag: 'DIRECT VIEW // .CSS & .JS',
+        query: 'view css js file directly in browser instead of html viewer',
+        explanation: 'Para malaman kung paano buksan nang direkta sa browser tab ang full asset URL gaya ng /assets/styles-...css o /assets/index-...js.'
+      },
+      {
+        tag: 'DEVTOOLS // NETWORK RESPONSE',
+        query: 'chrome devtools network response tab view raw file',
+        explanation: 'Para basahin ang eksaktong response body ng JS/CSS files direkta sa Chrome DevTools Network tab.'
+      },
+      {
+        tag: 'LAZY BUNDLES // CODE SPLITTING',
+        query: 'find lazy loaded js css bundles chrome devtools network tab',
+        explanation: 'Para mahanap ang mga karagdagang JS/CSS chunks na lumalabas lang kapag nag-navigate sa ibang route o nag-click ng feature.'
+      },
+      {
+        tag: 'READ MINIFIED CODE',
+        query: 'chrome devtools sources pretty print minified javascript',
+        explanation: 'Para i-format gamit ang Pretty Print {} sa DevTools Sources tab kapag siksik sa isang mahabang linya ang bundle.'
+      },
+      {
+        tag: 'SPA VS STATIC HTML',
+        query: 'why single page application has no full html in view source',
+        explanation: 'Para mas malinaw kung bakit shell HTML lang ang makikita sa view-source at nasa JS/CSS bundles ang aktwal na app UI.'
+      }
+    ];
+
+    // =========================================================================
+    // 2. WEB AUDIO API: AMBIENT VR SYNTH MUSIC & UI SOUND EFFECTS
+    // =========================================================================
+    const audioState = {
+      ctx: null,
+      musicPlaying: false,
+      sfxEnabled: true,
+      volume: 0.35,
+      masterGain: null,
+      musicGain: null,
+      padInterval: null,
+      arpStep: 0
+    };
+
+    function ensureAudioContext() {
+      try {
+        if (!audioState.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          audioState.ctx = new AudioCtx();
+
+          audioState.masterGain = audioState.ctx.createGain();
+          audioState.masterGain.gain.value = 0.85;
+          audioState.masterGain.connect(audioState.ctx.destination);
+
+          audioState.musicGain = audioState.ctx.createGain();
+          audioState.musicGain.gain.value = audioState.volume * 0.22;
+          audioState.musicGain.connect(audioState.masterGain);
+        }
+        if (audioState.ctx.state === 'suspended') {
+          audioState.ctx.resume();
+        }
+        return audioState.ctx;
+      } catch (err) {
+        console.warn('Web Audio API unavailable:', err);
+        return null;
+      }
+    }
+
+    function updateMusicVolume(val) {
+      const num = Number(val) || 0;
+      audioState.volume = num / 100;
+      const readout = document.getElementById('music-vol-readout');
+      if (readout) readout.textContent = `${num}%`;
+      if (audioState.musicGain && audioState.ctx) {
+        audioState.musicGain.gain.setTargetAtTime(audioState.volume * 0.22, audioState.ctx.currentTime, 0.05);
+      }
+    }
+
+    function toggleAmbientMusic() {
+      const ctx = ensureAudioContext();
+      const btn = document.getElementById('btn-music-toggle');
+      const label = document.getElementById('music-label');
+
+      if (!audioState.musicPlaying) {
+        if (!ctx) return;
+        audioState.musicPlaying = true;
+        if (btn) btn.setAttribute('aria-pressed', 'true');
+        if (label) label.textContent = 'VR Music: ON';
+        playSfx('success');
+        startVrSynthLoop();
+        setStatus('Naka-ON na ang VR Ambient Synth Music.', 'success');
+        speakText('VR ambient music activated.');
+      } else {
+        stopVrSynthLoop();
+        audioState.musicPlaying = false;
+        if (btn) btn.setAttribute('aria-pressed', 'false');
+        if (label) label.textContent = 'VR Music: OFF';
+        playSfx('click');
+        setStatus('Naka-OFF na ang VR Ambient Synth Music.', 'info');
+      }
+    }
+
+    // Futuristic D-minor / F-major / C-major / A-minor VR synth arpeggio & pad
+    function startVrSynthLoop() {
+      stopVrSynthLoop();
+      const notes = [146.83, 220.00, 261.63, 329.63, 392.00, 440.00, 329.63, 293.66]; // D3, A3, C4, E4, G4, A4, E4, D4
+      audioState.arpStep = 0;
+
+      const triggerNote = () => {
+        if (!audioState.musicPlaying || !audioState.ctx || !audioState.musicGain) return;
+        try {
+          const now = audioState.ctx.currentTime;
+          const freq = notes[audioState.arpStep % notes.length];
+          audioState.arpStep += 1;
+
+          // Lead synth voice
+          const osc = audioState.ctx.createOscillator();
+          const filter = audioState.ctx.createBiquadFilter();
+          const env = audioState.ctx.createGain();
+
+          osc.type = audioState.arpStep % 4 === 1 ? 'triangle' : 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(950, now);
+          filter.frequency.exponentialRampToValueAtTime(2200, now + 0.25);
+          filter.frequency.exponentialRampToValueAtTime(600, now + 0.65);
+
+          env.gain.setValueAtTime(0.0001, now);
+          env.gain.linearRampToValueAtTime(0.35, now + 0.04);
+          env.gain.exponentialRampToValueAtTime(0.0008, now + 0.68);
+
+          osc.connect(filter);
+          filter.connect(env);
+          env.connect(audioState.musicGain);
+
+          osc.start(now);
+          osc.stop(now + 0.72);
+
+          // Deep sub/pad drone every 4th step
+          if (audioState.arpStep % 4 === 1) {
+            const sub = audioState.ctx.createOscillator();
+            const subEnv = audioState.ctx.createGain();
+            sub.type = 'sine';
+            sub.frequency.setValueAtTime(freq * 0.5, now);
+
+            subEnv.gain.setValueAtTime(0.0001, now);
+            subEnv.gain.linearRampToValueAtTime(0.28, now + 0.35);
+            subEnv.gain.exponentialRampToValueAtTime(0.0008, now + 2.3);
+
+            sub.connect(subEnv);
+            subEnv.connect(audioState.musicGain);
+
+            sub.start(now);
+            sub.stop(now + 2.35);
+          }
+        } catch (e) {
+          console.warn('Synth tick error:', e);
+        }
+      };
+
+      triggerNote();
+      audioState.padInterval = setInterval(triggerNote, 420);
+    }
+
+    function stopVrSynthLoop() {
+      if (audioState.padInterval) {
+        clearInterval(audioState.padInterval);
+        audioState.padInterval = null;
+      }
+    }
+
+    function toggleSfx() {
+      audioState.sfxEnabled = !audioState.sfxEnabled;
+      const btn = document.getElementById('btn-sfx-toggle');
+      const label = document.getElementById('sfx-label');
+      if (btn) btn.setAttribute('aria-pressed', String(audioState.sfxEnabled));
+      if (label) label.textContent = audioState.sfxEnabled ? 'SFX: ON' : 'SFX: OFF';
+      if (audioState.sfxEnabled) playSfx('click');
+      setStatus(`UI Sound Effects ay ${audioState.sfxEnabled ? 'NAKA-ON' : 'NAKA-OFF'}.`, 'info');
+    }
+
+    function playSfx(type = 'click') {
+      if (!audioState.sfxEnabled) return;
+      const ctx = ensureAudioContext();
+      if (!ctx || !audioState.masterGain) return;
+
+      try {
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        if (type === 'scan') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(420, now);
+          osc.frequency.exponentialRampToValueAtTime(1280, now + 0.16);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+          osc.connect(gain);
+          gain.connect(audioState.masterGain);
+          osc.start(now);
+          osc.stop(now + 0.19);
+        } else if (type === 'success') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(587.33, now);
+          osc.frequency.setValueAtTime(880, now + 0.08);
+          gain.gain.setValueAtTime(0.11, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+          osc.connect(gain);
+          gain.connect(audioState.masterGain);
+          osc.start(now);
+          osc.stop(now + 0.25);
+        } else {
+          // crisp futuristic click
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(760, now);
+          osc.frequency.exponentialRampToValueAtTime(340, now + 0.06);
+          gain.gain.setValueAtTime(0.09, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+          osc.connect(gain);
+          gain.connect(audioState.masterGain);
+          osc.start(now);
+          osc.stop(now + 0.08);
+        }
+      } catch (e) {
+        // Ignore audio errors on restricted devices
+      }
+    }
+
+    // =========================================================================
+    // 3. WEB SPEECH API: AI VOICE SYNTHESIS (ASIAN & ENGLISH VOICES)
+    // =========================================================================
+    const voiceState = {
+      enabled: true,
+      voices: [],
+      selectedVoiceURI: ''
+    };
+
+    function populateVoices() {
+      if (!('speechSynthesis' in window)) return;
+      const allVoices = window.speechSynthesis.getVoices() || [];
+      if (!allVoices.length) return;
+
+      // Prioritize Asian (ja, ko, zh, fil/tl, hi, th, vi, id, ms) and English voices
+      const asianOrEngPrefixes = ['ja', 'ko', 'zh', 'fil', 'tl', 'hi', 'th', 'vi', 'id', 'ms', 'en'];
+      const sorted = [...allVoices].sort((a, b) => {
+        const aLang = (a.lang || '').toLowerCase();
+        const bLang = (b.lang || '').toLowerCase();
+        const aScore = asianOrEngPrefixes.findIndex((p) => aLang.startsWith(p));
+        const bScore = asianOrEngPrefixes.findIndex((p) => bLang.startsWith(p));
+        const rankA = aScore === -1 ? 99 : aScore;
+        const rankB = bScore === -1 ? 99 : bScore;
+        if (rankA !== rankB) return rankA - rankB;
+        return a.name.localeCompare(b.name);
+      });
+
+      voiceState.voices = sorted;
+      const selectEl = document.getElementById('voice-select');
+      if (!selectEl) return;
+
+      const previousValue = voiceState.selectedVoiceURI || selectEl.value;
+      selectEl.innerHTML = '';
+
+      sorted.forEach((v) => {
+        const opt = document.createElement('option');
+        opt.value = v.voiceURI;
+        const isAsian = ['ja', 'ko', 'zh', 'fil', 'tl', 'hi', 'th', 'vi', 'id', 'ms'].some((p) =>
+          (v.lang || '').toLowerCase().startsWith(p)
+        );
+        opt.textContent = `${isAsian ? '🌏 ' : '🌐 '}${v.name} (${v.lang})${v.default ? ' [Default]' : ''}`;
+        selectEl.appendChild(opt);
+      });
+
+      if (previousValue && sorted.some((v) => v.voiceURI === previousValue)) {
+        selectEl.value = previousValue;
+      } else {
+        // Default to first available Asian voice if present, else first voice
+        const preferredAsian = sorted.find((v) =>
+          ['ja', 'ko', 'zh', 'fil', 'tl', 'hi', 'th', 'vi', 'id', 'ms'].some((p) =>
+            (v.lang || '').toLowerCase().startsWith(p)
+          )
+        );
+        if (preferredAsian) {
+          selectEl.value = preferredAsian.voiceURI;
+          voiceState.selectedVoiceURI = preferredAsian.voiceURI;
+        } else if (sorted[0]) {
+          selectEl.value = sorted[0].voiceURI;
+          voiceState.selectedVoiceURI = sorted[0].voiceURI;
+        }
+      }
+    }
+
+    function handleVoiceChange() {
+      const selectEl = document.getElementById('voice-select');
+      if (selectEl) {
+        voiceState.selectedVoiceURI = selectEl.value;
+      }
+      playSfx('click');
+      speakText('AI voice updated.');
+    }
+
+    function toggleVoiceEnabled() {
+      voiceState.enabled = !voiceState.enabled;
+      const btn = document.getElementById('btn-voice-toggle');
+      const label = document.getElementById('voice-label');
+      if (btn) btn.setAttribute('aria-pressed', String(voiceState.enabled));
+      if (label) label.textContent = voiceState.enabled ? 'AI Voice: ON' : 'AI Voice: OFF';
+      if (!voiceState.enabled && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      } else {
+        playSfx('click');
+        speakText('AI Voice enabled.');
+      }
+      setStatus(`AI Voice ay ${voiceState.enabled ? 'NAKA-ON' : 'NAKA-OFF'}.`, 'info');
+    }
+
+    function speakText(text) {
+      if (!voiceState.enabled || !text) return;
+      if (!('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        const chosen = voiceState.voices.find((v) => v.voiceURI === voiceState.selectedVoiceURI);
+        if (chosen) {
+          utter.voice = chosen;
+          utter.lang = chosen.lang;
+        }
+        utter.rate = 1.0;
+        utter.pitch = 1.05;
+        window.speechSynthesis.speak(utter);
+      } catch (err) {
+        console.warn('Speech synthesis error:', err);
+      }
+    }
+
+    function testAiVoice() {
+      playSfx('scan');
+      speakText('VR Cyber-Deck online. Handa nang mag-extract ng source links, asset URLs, at search queries.');
+      setStatus('Pinapatugtog ang AI Voice test message...', 'info');
+    }
+
+    // =========================================================================
+    // 4. URL GENERATORS & CLIPBOARD HELPERS
+    // =========================================================================
+    function normalizeBaseUrl(raw) {
+      let trimmed = (raw || '').trim();
+      if (!trimmed) return 'https://hub-of-everglow.lovable.app/';
+      if (!/^https?:\/\//i.test(trimmed)) {
+        trimmed = 'https://' + trimmed;
+      }
+      return trimmed;
+    }
+
+    function updateGenerators() {
+      const baseInput = document.getElementById('target-site-url');
+      const pathInput = document.getElementById('asset-rel-path');
+      const vsOut = document.getElementById('view-source-output');
+      const assetOut = document.getElementById('full-asset-output');
+      const directLink = document.getElementById('direct-asset-link');
+
+      const base = normalizeBaseUrl(baseInput ? baseInput.value : '');
+      const cleanBaseNoSlash = base.replace(/\/+$/, '');
+      const viewSourceStr = `view-source:${base}`;
+
+      let relPath = (pathInput ? pathInput.value : '').trim();
+      if (!relPath) relPath = 'assets/index-fuYDLdOh.js';
+      const cleanRelPath = relPath.replace(/^\/+/, '');
+      const fullAssetUrl = /^https?:\/\//i.test(cleanRelPath)
+        ? cleanRelPath
+        : `${cleanBaseNoSlash}/${cleanRelPath}`;
+
+      if (vsOut) vsOut.textContent = viewSourceStr;
+      if (assetOut) assetOut.textContent = fullAssetUrl;
+      if (directLink) directLink.href = fullAssetUrl;
+    }
+
+    function presetDemoUrl(url) {
+      const input = document.getElementById('target-site-url');
+      if (input) input.value = url;
+      updateGenerators();
+      playSfx('click');
+      setStatus(`Napalitan ang target URL sa: ${url}`, 'info');
+    }
+
+    function setAssetPath(path) {
+      const input = document.getElementById('asset-rel-path');
+      if (input) input.value = path;
+      updateGenerators();
+      playSfx('click');
+      speakText(`Selected asset path ${path}`);
+    }
+
+    function copyToClipboard(text, feedbackMessage, voiceLine) {
+      try {
+        const tempInput = document.createElement('textarea');
+        tempInput.value = text;
+        tempInput.setAttribute('readonly', '');
+        tempInput.style.position = 'fixed';
+        tempInput.style.left = '-9999px';
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        tempInput.setSelectionRange(0, text.length);
+        const ok = document.execCommand('copy');
+        document.body.removeChild(tempInput);
+
+        if (ok) {
+          playSfx('success');
+          setStatus(feedbackMessage || `Na-copy: ${text}`, 'success');
+          if (voiceLine) speakText(voiceLine);
+        } else {
+          setStatus('Hindi awtomatikong na-copy—kopyahin nang mano-mano mula sa box.', 'warning');
+        }
+      } catch (err) {
+        setStatus('May error sa pag-copy sa clipboard.', 'warning');
+      }
+    }
+
+    function copyViewSource() {
+      const vsOut = document.getElementById('view-source-output');
+      const val = vsOut ? vsOut.textContent : '';
+      copyToClipboard(val, `Na-copy na ang view-source URL: ${val}`, 'View source link copied to clipboard.');
+    }
+
+    function openViewSourceViewer() {
+      const baseInput = document.getElementById('target-site-url');
+      const targetUrl = encodeURIComponent(normalizeBaseUrl(baseInput ? baseInput.value : ''));
+      playSfx('scan');
+      speakText('Opening ViewSource.net.');
+      window.open(`https://viewsource.net/?url=${targetUrl}`, '_blank', 'noopener,noreferrer');
+    }
+
+    function copyFullAssetUrl() {
+      const assetOut = document.getElementById('full-asset-output');
+      const val = assetOut ? assetOut.textContent : '';
+      copyToClipboard(val, `Na-copy na ang buong Asset URL: ${val}`, 'Full asset URL copied to clipboard.');
+    }
+
+    function setStatus(message, tone = 'info') {
+      const box = document.getElementById('status-box');
+      const textEl = document.getElementById('status-text');
+      if (textEl) textEl.textContent = message;
+      if (!box) return;
+
+      box.className = 'flex items-center justify-between gap-3 rounded-2xl border px-4 py-2.5 text-xs sm:text-sm transition-colors';
+      if (tone === 'success') {
+        box.classList.add('border-emerald-400/40', 'bg-emerald-950/35', 'text-emerald-100');
+      } else if (tone === 'warning') {
+        box.classList.add('border-amber-400/40', 'bg-amber-950/35', 'text-amber-100');
+      } else {
+        box.classList.add('border-cyan-400/30', 'bg-cyan-950/35', 'text-cyan-100');
+      }
+    }
+
+    // =========================================================================
+    // 5. RENDER LINKS & SEARCH QUERIES
+    // =========================================================================
+    function renderLinks(category = 'all') {
+      const grid = document.getElementById('links-grid');
+      if (!grid) return;
+
+      const filtered = category === 'all'
+        ? EXTRACTOR_LINKS
+        : EXTRACTOR_LINKS.filter((item) => item.category === category);
+
+      grid.innerHTML = '';
+
+      filtered.forEach((item) => {
+        const card = document.createElement('article');
+        card.className = 'flex flex-col justify-between rounded-2xl border border-white/10 bg-[#080d1c]/90 p-4 transition hover:border-cyan-400/45';
+
+        card.innerHTML = `
+          <div>
+            <div class="mb-2 flex items-center justify-between gap-2">
+              <span class="rounded-md border border-cyan-400/25 bg-cyan-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-cyan-300">
+                ${item.badge}
+              </span>
+              <button
+                type="button"
+                onclick="playSfx('scan'); speakText(${JSON.stringify(item.voiceLine)});"
+                class="rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-[11px] text-slate-300 hover:bg-white/10"
+                title="Pakinggan ang AI voice"
+              >
+                🔊 AI
+              </button>
+            </div>
+            <h3 class="text-sm font-bold text-white sm:text-base">${item.name}</h3>
+            <p class="mt-1.5 text-xs leading-relaxed text-slate-300">${item.desc}</p>
+            <p class="mt-2 break-all font-mono text-[11px] text-cyan-300/80">${item.url}</p>
+          </div>
+
+          <div class="mt-4 flex items-center gap-2 pt-2 border-t border-white/10">
+            <a
+              href="${item.url}"
+              target="_blank"
+              rel="noopener noreferrer"
+              onclick="playSfx('click'); speakText('Opening ${item.name}');"
+              class="vr-btn-cyan flex-1 rounded-xl px-3 py-2 text-center text-xs font-semibold text-white"
+            >
+              Open Link ↗
+            </a>
+            <button
+              type="button"
+              onclick="copyToClipboard(${JSON.stringify(item.url)}, 'Na-copy ang link ng ${item.name}', 'Link copied for ${item.name}')"
+              class="rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-white/10"
+            >
+              Copy
+            </button>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function filterLinks(category) {
+      playSfx('click');
+      document.querySelectorAll('.link-filter-btn').forEach((btn) => {
+        const isMatch = btn.getAttribute('data-link-filter') === category;
+        if (isMatch) {
+          btn.className = 'link-filter-btn rounded-xl border border-cyan-400 bg-cyan-400/20 px-3 py-1.5 text-xs font-semibold text-cyan-100';
+        } else {
+          btn.className = 'link-filter-btn rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-white/10';
+        }
+      });
+      renderLinks(category);
+    }
+
+    function renderSearches() {
+      const grid = document.getElementById('searches-grid');
+      if (!grid) return;
+      grid.innerHTML = '';
+
+      SEARCH_QUERIES.forEach((sq) => {
+        const searchUrl = `https://www.google.com/search?q=${encodeURIComponent(sq.query)}`;
+        const card = document.createElement('div');
+        card.className = 'flex flex-col justify-between rounded-2xl border border-white/10 bg-[#080d1c]/90 p-4 transition hover:border-purple-400/45';
+
+        card.innerHTML = `
+          <div>
+            <span class="inline-block rounded-md border border-purple-400/30 bg-purple-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-purple-300">
+              ${sq.tag}
+            </span>
+            <div class="mt-2 rounded-xl border border-cyan-400/20 bg-[#050814] p-3 font-mono text-xs text-cyan-200 sm:text-sm">
+              ${sq.query}
+            </div>
+            <p class="mt-2 text-xs leading-relaxed text-slate-300">${sq.explanation}</p>
+          </div>
+
+          <div class="mt-3.5 flex flex-wrap gap-2 pt-2 border-t border-white/10">
+            <button
+              type="button"
+              onclick="copyToClipboard(${JSON.stringify(sq.query)}, 'Na-copy ang search query: ${sq.query}', 'Search query copied.')"
+              class="vr-btn-cyan rounded-xl px-3.5 py-2 text-xs font-semibold text-white"
+            >
+              📋 Copy Query
+            </button>
+            <a
+              href="${searchUrl}"
+              target="_blank"
+              rel="noopener noreferrer"
+              onclick="playSfx('scan'); speakText('Searching for ${sq.query}');"
+              class="rounded-xl border border-purple-400/40 bg-purple-500/15 px-3.5 py-2 text-xs font-semibold text-purple-100 transition hover:bg-purple-500/25"
+            >
+              🔎 Search on Web ↗
+            </a>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    // =========================================================================
+    // 6. INITIALIZATION
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      updateGenerators();
+      renderLinks('all');
+      renderSearches();
+      populateVoices();
+
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.onvoiceschanged = () => {
+          populateVoices();
+        };
+      }
+    });
+  </script>
+</body>
+</html>
